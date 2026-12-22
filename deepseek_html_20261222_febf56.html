@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Кристина БСО">
+<title>БСО — плиточный навигатор</title>
+<style>
+:root{--bg:#0f1115;--card:#171a21;--text:#e8e8e8;--muted:#a9adb7;--line:#2a2f3a;--accent:#7dd3fc;--warn:#fbbf24;--bad:#f87171;--good:#86efac}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:18px;line-height:1.45;max-width:1400px;margin:0 auto;touch-action:pan-y}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:17px;color:var(--accent);margin:16px 0 8px}
+p{margin:6px 0}
+.muted{color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.note{border-left:4px solid var(--accent)}
+button{background:var(--accent);color:#0b0d12;border:0;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer;font-size:15px;min-height:44px;touch-action:manipulation}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+button.chip{background:#1f2430;color:var(--text);border:1px solid var(--line);border-radius:22px;padding:10px 16px;font-weight:600;font-size:14px;min-height:40px;touch-action:manipulation}
+button.chip.active{background:var(--accent);color:#0b0d12;border-color:var(--accent)}
+button.add{background:#1f2430;color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-weight:700;font-size:18px;min-height:44px;min-width:44px;touch-action:manipulation}
+button.add:hover{background:var(--accent);color:#0b0d12}
+button.rm{background:transparent;color:var(--bad);border:0;padding:8px;font-size:22px;cursor:pointer;font-weight:700;min-width:40px;min-height:40px;touch-action:manipulation}
+input,select{background:#0b0d12;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;min-height:44px;width:100%}
+input:focus,select:focus{outline:2px solid var(--accent)}
+.layout{display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:start}
+@media (max-width:1000px){.layout{grid-template-columns:1fr}}
+.sticky{position:sticky;top:10px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:6px;min-height:130px;touch-action:manipulation;user-select:none}
+.tile:active{border-color:var(--accent);transform:scale(.97);background:#1b2029}
+.tile .ico{font-size:32px;line-height:1}
+.tile .nm{font-size:14px;font-weight:600;line-height:1.3}
+.tile .pr{font-size:13px;color:var(--accent);font-weight:700;margin-top:auto}
+.tile .u{font-size:11px;color:var(--muted)}
+.tile .cat{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+#cartList{list-style:none;padding:0;margin:0;font-size:14px}
+#cartList li{padding:8px 0;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+#cartList input.nm{flex:1;min-width:0;font-size:14px;padding:8px 10px;min-height:40px}
+#cartList input.pin{width:90px;text-align:right;font-size:14px;padding:8px 10px;min-height:40px}
+#total{font-size:22px;font-weight:700;color:var(--accent)}
+.print-only{display:none}
+.sig-box{width:100%;max-width:600px;height:140px;background:#fff;border:1px dashed var(--line);border-radius:10px;touch-action:none;cursor:crosshair;display:block}
+.sig-actions{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.sig-actions .muted{align-self:center}
+.to-top{position:fixed;right:16px;bottom:16px;width:48px;height:48px;border-radius:50%;background:var(--accent);color:#0b0d12;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;border:0;box-shadow:0 4px 12px rgba(0,0,0,.4);z-index:100;touch-action:manipulation}
+@media (max-width:700px){
+  body{padding:12px}
+  h1{font-size:20px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+  .tile{min-height:110px;padding:10px}
+  .tile .ico{font-size:28px}
+  .tile .nm{font-size:13px}
+  #cartList input.pin{width:74px}
+}
+@media print{
+  body{background:#fff;color:#000;padding:0;max-width:none}
+  .no-print{display:none}
+  .print-only{display:block;padding:24px 28px;font-family:'Times New Roman',serif}
+  .print-only h1{font-size:18px;text-align:center;margin:0 0 4px;letter-spacing:1px}
+  .print-only .sub{text-align:center;font-size:12px;margin:0 0 18px}
+  .print-only .row{display:flex;justify-content:space-between;gap:12px;margin:6px 0;font-size:13px}
+  .print-only .row .lbl{font-weight:600;white-space:nowrap}
+  .print-only .row .line{flex:1;border-bottom:1px solid #000;min-height:18px}
+  .print-only table{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0}
+  .print-only th,.print-only td{border:1px solid #000;padding:5px 8px;text-align:left;color:#000}
+  .print-only th{background:#eee}
+  .print-only td.r{text-align:right}
+  .print-only .tot{text-align:right;font-weight:700;font-size:15px;margin:8px 0}
+  .print-only .sig{display:flex;justify-content:space-between;gap:40px;margin-top:36px;font-size:12px}
+  .print-only .sig div{flex:1;border-top:1px solid #000;padding-top:4px}
+  .print-only .sig img{max-height:60px;display:block;margin-bottom:4px;background:#fff}
+  .print-only .note-p{font-size:11px;margin-top:14px}
+}
+</style>
+</head>
+<body>
+
+<div class="no-print">
+<h1>🧾 БСО — плиточный навигатор</h1>
+<div class="card note"><b>Как работает:</b> выбирай раздел, потом подраздел, жми на плитку — она летит в квитанцию справа. Наименование и сумма <b>редактируются</b>. Подписи — мастер и клиент. <b>Печать</b> — чистый бланк с подписями. 🖤</div>
+
+<div class="filters">
+  <input type="text" id="search" placeholder="Поиск: розетка, плитка, телефон, вирус…" style="flex:1;min-width:200px;max-width:360px">
+</div>
+
+<h2>📂 Разделы</h2>
+<div class="filters" id="catBar"></div>
+
+<h2>📂 Подразделы</h2>
+<div class="filters" id="subBar"></div>
+
+<h2>🧰 Позиции</h2>
+<div class="grid" id="grid"></div>
+
+<div class="layout" style="margin-top:16px">
+<div></div>
+<div class="sticky">
+<div class="card">
+<h2 style="margin-top:0">🧾 Квитанция</h2>
+<ul id="cartList"></ul>
+<p style="margin:10px 0 4px"><span id="total">—</span></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+  <button onclick="window.print()">🖨 Печать / PDF</button>
+  <button class="ghost" id="clearBtn">Очистить</button>
+</div>
+</div>
+</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+<h2 style="margin-top:0">✍️ Подписи</h2>
+<p class="muted">С прайсом ознакомлен.</p>
+
+<p style="margin:10px 0 4px;font-size:13px;color:var(--muted)">Подпись мастера</p>
+<canvas id="sigCanvasMaster" class="sig-box" width="600" height="140"></canvas>
+<div class="sig-actions">
+  <button class="ghost" id="sigClearMaster">Очистить</button>
+  <span id="sigStatusMaster" class="muted">Не поставлена</span>
+</div>
+
+<p style="margin:14px 0 4px;font-size:13px;color:var(--muted)">Подпись клиента</p>
+<canvas id="sigCanvasClient" class="sig-box" width="600" height="140"></canvas>
+<div class="sig-actions">
+  <button class="ghost" id="sigClearClient">Очистить</button>
+  <span id="sigStatusClient" class="muted">Не поставлена</span>
+</div>
+</div>
+
+<div class="card" style="margin-top:12px">
+<h2 style="margin-top:0">📝 Данные для квитанции</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">Заказчик
+<input type="text" id="cust" placeholder="ФИО / организация">
+</label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">Адрес объекта
+<input type="text" id="addr" placeholder="адрес">
+</label>
+<label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)">Дата
+<input type="text" id="date" placeholder="08.04.2026">
+</label>
+</div>
+</div>
+
+<p class="muted">Цены — ориентир РФ 2026. 😼</p>
+</div>
+
+<button class="to-top no-print" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- ПЕЧАТНЫЙ БЛАНК -->
+<div class="print-only">
+  <h1>КВИТАНЦИЯ-АКТ № ______</h1>
+  <p class="sub" id="printDate"></p>
+  <div class="row"><span class="lbl">ИНН / статус:</span><span class="line">плательщик НПД (самозанятый)</span></div>
+  <div class="row"><span class="lbl">Заказчик:</span><span class="line" id="pCust"></span></div>
+  <div class="row"><span class="lbl">Адрес объекта:</span><span class="line" id="pAddr"></span></div>
+  <table id="printTable">
+    <thead><tr><th style="width:32px">№</th><th>Наименование работ / материалов</th><th style="width:130px">Сумма, ₽</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="tot" id="printTotal"></p>
+  <div class="row"><span class="lbl">Способ оплаты:</span><span class="line">наличные / СБП / карта (нужное подчеркнуть)</span></div>
+  <p style="font-size:12px;margin-top:14px"><b>Гарантия:</b> 12 месяцев на выполненные работы с даты подписания, при соблюдении условий эксплуатации. Материалы заказчика — гарантия только на монтаж.</p>
+  <p style="font-size:12px;margin-top:8px">С прайсом ознакомлен.</p>
+  <div class="sig">
+    <div><img id="sigImgMaster" style="display:none">Мастер / подпись</div>
+    <div><img id="sigImgClient" style="display:none">Клиент / подпись</div>
+  </div>
+  <p class="note-p">Документ подтверждает факт выполнения работ и согласование их объёма и стоимости. Не является кассовым чеком. Официальный документ для налоговой — чек, сформированный в приложении «Мой налог» (ФЗ № 422-ФЗ).</p>
+</div>
+
+<script>
+const K = 5;
+const CATS = [
+  {id:'elec', ico:'⚡', name:'Электрика'},
+  {id:'santeh', ico:'🚿', name:'Сантехника'},
+  {id:'tech', ico:'📺', name:'Техника'},
+  {id:'pc', ico:'💻', name:'ПК / телефоны'},
+  {id:'eng', ico:'🖥', name:'Сервисный инженер'},
+  {id:'otdel', ico:'🧱', name:'Отделка'},
+  {id:'mzh', ico:'🧰', name:'Муж на час'},
+  {id:'small', ico:'🔧', name:'Мелочи'},
+  {id:'mat', ico:'📦', name:'Материалы'},
+  {id:'tool', ico:'🛠', name:'Инструмент'},
+  {id:'log', ico:'🚚', name:'Логистика'},
+  {id:'safe', ico:'🧯', name:'Безопасность'}
+];
+const SUBS = {
+  elec:[{id:'elec-roz',name:'Розетки / выключатели',ico:'🔌'},{id:'elec-sh',name:'Щитки / автоматы',ico:'🧰'},{id:'elec-light',name:'Свет / люстры',ico:'💡'},{id:'elec-tech',name:'Техника / варочная',ico:'🔌'},{id:'elec-search',name:'Поиск / штроба',ico:'🔍'}],
+  santeh:[{id:'santeh-sm',name:'Смесители / подводка',ico:'🚰'},{id:'santeh-unit',name:'Унитаз / инсталляция',ico:'🚽'},{id:'santeh-bath',name:'Ванна / душ',ico:'🛁'},{id:'santeh-heat',name:'Бойлер / отопление',ico:'🔥'},{id:'santeh-pipe',name:'Разводка / стояк',ico:'🔧'},{id:'santeh-em',name:'Течь / засор',ico:'💧'}],
+  tech:[{id:'tech-wm',name:'Стиралка',ico:'🧺'},{id:'tech-dw',name:'Посудомойка',ico:'🍽'},{id:'tech-fridge',name:'Холодильник',ico:'❄️'},{id:'tech-mw',name:'СВЧ',ico:'📡'},{id:'tech-tv',name:'ТВ',ico:'📺'},{id:'tech-pc',name:'Ноутбук / роутер',ico:'💻'}],
+  pc:[{id:'pc-pc',name:'ПК / ноутбуки',ico:'💻'},{id:'pc-phone',name:'Телефоны / планшеты',ico:'📱'},{id:'pc-net',name:'Сеть / Wi-Fi',ico:'🌐'},{id:'pc-tv',name:'ТВ / аудио',ico:'📺'},{id:'pc-smart',name:'Умный дом',ico:'🏠'},{id:'pc-parts',name:'Запчасти / расходники',ico:'🔩'}],
+  eng:[{id:'eng-visit',name:'Выезд / доп. услуги',ico:'🚗'},{id:'eng-hard',name:'Железо',ico:'🔧'},{id:'eng-os',name:'Операционная система',ico:'💿'},{id:'eng-soft',name:'Программы',ico:'📀'},{id:'eng-disk',name:'Диск / информация',ico:'💾'},{id:'eng-virus',name:'Вирусы / антивирус',ico:'🛡'},{id:'eng-net',name:'Сеть / Wi-Fi',ico:'🌐'}],
+  otdel:[{id:'otdel-wall',name:'Стены',ico:'🧱'},{id:'otdel-tile',name:'Плитка',ico:'🧱'},{id:'otdel-floor',name:'Пол',ico:'🪵'},{id:'otdel-gkl',name:'ГКЛ / потолок',ico:'📐'},{id:'otdel-door',name:'Двери / плинтус',ico:'🚪'}],
+  mzh:[{id:'mzh-base',name:'Выезд / час',ico:'⏱'},{id:'mzh-furn',name:'Мебель',ico:'🪑'},{id:'mzh-door',name:'Замки / двери',ico:'🔐'},{id:'mzh-misc',name:'Прочее',ico:'🧰'}],
+  small:[{id:'small-el',name:'Электрика',ico:'⚡'},{id:'small-sa',name:'Сантехника',ico:'🚿'},{id:'small-misc',name:'Прочее',ico:'🔧'}],
+  mat:[{id:'mat-el',name:'Электрика',ico:'⚡'},{id:'mat-sa',name:'Сантехника',ico:'🚿'},{id:'mat-tech',name:'Техника',ico:'📺'},{id:'mat-otd',name:'Отделка',ico:'🧱'}],
+  tool:[{id:'tool-el',name:'Электрика',ico:'⚡'},{id:'tool-sa',name:'Сантехника',ico:'🚿'},{id:'tool-uni',name:'Универсальный',ico:'🛠'}],
+  log:[{id:'log-vy',name:'Выезд / подъём',ico:'🚚'},{id:'log-mus',name:'Мусор',ico:'🗑'},{id:'log-urg',name:'Срочность',ico:'⏰'}],
+  safe:[{id:'safe-el',name:'Электрика',ico:'⚡'},{id:'safe-sa',name:'Сантехника',ico:'🚿'},{id:'safe-uni',name:'Универсальное',ico:'🧯'}]
+};
+const RAW = [
+  // ЭЛЕКТРИКА
+  {c:'elec',s:'elec-roz',ico:'🔌',n:'Замена розетки (скрытая)',p:400,u:'шт'},
+  {c:'elec',s:'elec-roz',ico:'🔌',n:'Замена выключателя',p:400,u:'шт'},
+  {c:'elec',s:'elec-roz',ico:'🔌',n:'Новая точка (штроба+подрозетник)',p:1500,u:'шт'},
+  {c:'elec',s:'elec-sh',ico:'🧰',n:'Замена автомата в щитке',p:500,u:'шт'},
+  {c:'elec',s:'elec-sh',ico:'🧰',n:'Сборка щитка 12 модулей',p:8000,u:'шт'},
+  {c:'elec',s:'elec-sh',ico:'🧰',n:'Сборка щитка 24 модуля',p:15000,u:'шт'},
+  {c:'elec',s:'elec-light',ico:'💡',n:'Монтаж люстры (простая)',p:800,u:'шт'},
+  {c:'elec',s:'elec-light',ico:'💡',n:'Монтаж люстры (сложная)',p:2000,u:'шт'},
+  {c:'elec',s:'elec-light',ico:'💡',n:'Точечный светильник',p:400,u:'шт'},
+  {c:'elec',s:'elec-tech',ico:'🔌',n:'Подключение варочной (1 фаза)',p:1500,u:'шт'},
+  {c:'elec',s:'elec-tech',ico:'🔌',n:'Подключение духовки',p:1200,u:'шт'},
+  {c:'elec',s:'elec-tech',ico:'🔌',n:'Подключение бойлера',p:1500,u:'шт'},
+  {c:'elec',s:'elec-sh',ico:'🧰',n:'Замена УЗО / дифавтомата',p:700,u:'шт'},
+  {c:'elec',s:'elec-search',ico:'🔍',n:'Поиск КЗ / обрыва',p:2000,u:'шт'},
+  {c:'elec',s:'elec-search',ico:'🔍',n:'Штробление бетона',p:800,u:'м.п.'},
+  {c:'elec',s:'elec-light',ico:'💡',n:'Тёплый пол (электрический)',p:800,u:'м²'},
+  {c:'elec',s:'elec-light',ico:'💡',n:'Монтаж вентилятора в ванную',p:800,u:'шт'},
+  // САНТЕХНИКА
+  {c:'santeh',s:'santeh-sm',ico:'🚰',n:'Замена смесителя (мойка)',p:800,u:'шт'},
+  {c:'santeh',s:'santeh-sm',ico:'🚰',n:'Замена смесителя (ванна)',p:1000,u:'шт'},
+  {c:'santeh',s:'santeh-sm',ico:'🚰',n:'Замена гибкой подводки',p:300,u:'шт'},
+  {c:'santeh',s:'santeh-sm',ico:'🚰',n:'Замена сифона',p:400,u:'шт'},
+  {c:'santeh',s:'santeh-unit',ico:'🚽',n:'Установка унитаза (напольный)',p:3500,u:'шт'},
+  {c:'santeh',s:'santeh-unit',ico:'🚽',n:'Установка инсталляции',p:12000,u:'шт'},
+  {c:'santeh',s:'santeh-bath',ico:'🛁',n:'Установка ванны',p:8000,u:'шт'},
+  {c:'santeh',s:'santeh-heat',ico:'🔥',n:'Установка бойлера',p:3000,u:'шт'},
+  {c:'santeh',s:'santeh-heat',ico:'🔥',n:'Замена полотенцесушителя',p:4000,u:'шт'},
+  {c:'santeh',s:'santeh-heat',ico:'🔥',n:'Замена радиатора',p:5000,u:'шт'},
+  {c:'santeh',s:'santeh-pipe',ico:'🔧',n:'Разводка труб PPR',p:350,u:'м.п.'},
+  {c:'santeh',s:'santeh-pipe',ico:'🔧',n:'Разводка труб PEX/металлопласт',p:500,u:'м.п.'},
+  {c:'santeh',s:'santeh-pipe',ico:'🔧',n:'Замена стояка (1 стояк)',p:12000,u:'шт'},
+  {c:'santeh',s:'santeh-em',ico:'💧',n:'Устранение течи',p:1500,u:'шт'},
+  {c:'santeh',s:'santeh-em',ico:'💧',n:'Прочистка засора (трос)',p:1500,u:'шт'},
+  {c:'santeh',s:'santeh-em',ico:'💧',n:'Прочистка засора (гидродинамика)',p:3000,u:'шт'},
+  {c:'santeh',s:'santeh-sm',ico:'🚰',n:'Установка стиралки (сантехника)',p:1500,u:'шт'},
+  {c:'santeh',s:'santeh-em',ico:'💧',n:'Опрессовка системы',p:3000,u:'шт'},
+  // ТЕХНИКА
+  {c:'tech',s:'tech-wm',ico:'🧺',n:'Диагностика стиралки',p:1000,u:'шт'},
+  {c:'tech',s:'tech-wm',ico:'🧺',n:'Замена подшипника стиралки',p:5000,u:'шт'},
+  {c:'tech',s:'tech-wm',ico:'🧺',n:'Замена помпы стиралки',p:2500,u:'шт'},
+  {c:'tech',s:'tech-wm',ico:'🧺',n:'Замена ТЭНа стиралки',p:2500,u:'шт'},
+  {c:'tech',s:'tech-wm',ico:'🧺',n:'Замена ремня стиралки',p:1500,u:'шт'},
+  {c:'tech',s:'tech-wm',ico:'🧺',n:'Замена модуля управления',p:4000,u:'шт'},
+  {c:'tech',s:'tech-dw',ico:'🍽',n:'Ремонт посудомойки',p:2500,u:'шт'},
+  {c:'tech',s:'tech-fridge',ico:'❄️',n:'Диагностика холодильника',p:1500,u:'шт'},
+  {c:'tech',s:'tech-fridge',ico:'❄️',n:'Заправка холодильника фреоном',p:3000,u:'шт'},
+  {c:'tech',s:'tech-fridge',ico:'❄️',n:'Замена компрессора',p:8000,u:'шт'},
+  {c:'tech',s:'tech-mw',ico:'📡',n:'Ремонт микроволновки',p:1500,u:'шт'},
+  {c:'tech',s:'tech-tv',ico:'📺',n:'Диагностика ТВ',p:2000,u:'шт'},
+  {c:'tech',s:'tech-tv',ico:'📺',n:'Замена подсветки ТВ',p:5000,u:'шт'},
+  {c:'tech',s:'tech-pc',ico:'💻',n:'Чистка ноутбука (термопаста)',p:1500,u:'шт'},
+  {c:'tech',s:'tech-pc',ico:'💻',n:'Настройка Wi-Fi / роутера',p:1500,u:'шт'},
+  {c:'tech',s:'tech-tv',ico:'📺',n:'Навес ТВ на стену',p:2000,u:'шт'},
+  // ПК / ТЕЛЕФОНЫ
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Диагностика ПК / ноутбука',p:1000,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Чистка ноутбука (термопаста)',p:1500,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Замена термопасты',p:800,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Замена вентилятора ноутбука',p:2000,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Замена матрицы ноутбука',p:3500,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Замена клавиатуры ноутбука',p:2500,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Замена SSD / HDD',p:2000,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Установка Windows / драйверов',p:1500,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Восстановление данных (HDD/SSD)',p:5000,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Сборка ПК (с нуля)',p:5000,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Чистка ПК от пыли',p:1500,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Замена блока питания ПК',p:1500,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Замена материнской платы',p:3500,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Замена видеокарты',p:2000,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Настройка BIOS / разгон',p:1500,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Удаление вирусов / чистка',p:1500,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Настройка принтера',p:1000,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Заправка картриджа',p:800,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Ремонт принтера (диагностика)',p:1500,u:'шт'},
+  {c:'pc',s:'pc-pc',ico:'💻',n:'Замена ролика / печки принтера',p:2500,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Диагностика телефона',p:800,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Замена экрана телефона',p:3000,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Замена аккумулятора телефона',p:1500,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Замена разъёма зарядки',p:1800,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Замена камеры телефона',p:2000,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Замена динамика / микрофона',p:1500,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Чистка телефона от влаги',p:1500,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Прошивка телефона',p:1500,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Восстановление данных с телефона',p:3000,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Замена стекла планшета',p:3500,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Замена аккумулятора планшета',p:2000,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Настройка смартфона (перенос данных)',p:1000,u:'шт'},
+  {c:'pc',s:'pc-phone',ico:'📱',n:'Установка защитного стекла',p:300,u:'шт'},
+  {c:'pc',s:'pc-net',ico:'🌐',n:'Настройка Wi-Fi / роутера',p:1500,u:'шт'},
+  {c:'pc',s:'pc-net',ico:'🌐',n:'Прокладка кабеля UTP',p:100,u:'м.п.'},
+  {c:'pc',s:'pc-net',ico:'🌐',n:'Обжим коннектора RJ-45',p:300,u:'шт'},
+  {c:'pc',s:'pc-net',ico:'🌐',n:'Настройка локальной сети',p:1500,u:'шт'},
+  {c:'pc',s:'pc-net',ico:'🌐',n:'Настройка видеонаблюдения (IP)',p:3000,u:'шт'},
+  {c:'pc',s:'pc-net',ico:'🌐',n:'Установка видеорегистратора',p:2500,u:'шт'},
+  {c:'pc',s:'pc-net',ico:'🌐',n:'Настройка домофона / видеопанели',p:2000,u:'шт'},
+  {c:'pc',s:'pc-net',ico:'🌐',n:'Настройка Mesh-системы',p:2500,u:'шт'},
+  {c:'pc',s:'pc-net',ico:'🌐',n:'Установка усилителя Wi-Fi',p:1500,u:'шт'},
+  {c:'pc',s:'pc-net',ico:'🌐',n:'Настройка VPN / удалённого доступа',p:1500,u:'шт'},
+  {c:'pc',s:'pc-tv',ico:'📺',n:'Навес ТВ на стену',p:2000,u:'шт'},
+  {c:'pc',s:'pc-tv',ico:'📺',n:'Настройка Smart TV',p:1500,u:'шт'},
+  {c:'pc',s:'pc-tv',ico:'📺',n:'Подключение ТВ-приставки',p:1000,u:'шт'},
+  {c:'pc',s:'pc-tv',ico:'📺',n:'Настройка IPTV',p:1200,u:'шт'},
+  {c:'pc',s:'pc-tv',ico:'📺',n:'Подключение саундбара',p:1000,u:'шт'},
+  {c:'pc',s:'pc-tv',ico:'📺',n:'Настройка домашнего кинотеатра',p:2000,u:'шт'},
+  {c:'pc',s:'pc-tv',ico:'📺',n:'Прокладка HDMI-кабеля',p:150,u:'м.п.'},
+  {c:'pc',s:'pc-tv',ico:'📺',n:'Ремонт пульта (чистка)',p:500,u:'шт'},
+  {c:'pc',s:'pc-tv',ico:'📺',n:'Настройка проектора',p:2000,u:'шт'},
+  {c:'pc',s:'pc-smart',ico:'🏠',n:'Установка умной розетки',p:800,u:'шт'},
+  {c:'pc',s:'pc-smart',ico:'🏠',n:'Установка умного выключателя',p:1200,u:'шт'},
+  {c:'pc',s:'pc-smart',ico:'🏠',n:'Установка датчика движения / открытия',p:1000,u:'шт'},
+  {c:'pc',s:'pc-smart',ico:'🏠',n:'Установка датчика протечки',p:1200,u:'шт'},
+  {c:'pc',s:'pc-smart',ico:'🏠',n:'Настройка умного дома (хаб)',p:2500,u:'шт'},
+  {c:'pc',s:'pc-smart',ico:'🏠',n:'Настройка сценариев умного дома',p:2000,u:'шт'},
+  {c:'pc',s:'pc-smart',ico:'🏠',n:'Установка видеодомофона',p:2500,u:'шт'},
+  {c:'pc',s:'pc-smart',ico:'🏠',n:'Настройка голосового ассистента',p:1500,u:'шт'},
+  {c:'pc',s:'pc-smart',ico:'🏠',n:'Установка умного замка',p:2500,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Термопаста (Arctic MX-4 / GD900)',p:600,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'SSD 500 ГБ / 1 ТБ',p:6000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'HDD 1–4 ТБ',p:7000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Оперативная память (8–32 ГБ)',p:4000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Матрица ноутбука',p:7000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Клавиатура ноутбука',p:3000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Вентилятор ноутбука',p:1500,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Блок питания ПК',p:5000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Материнская плата',p:10000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Видеокарта',p:25000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Экран телефона (модуль)',p:8000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Аккумулятор телефона',p:2000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Разъём зарядки телефона',p:1500,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Камера телефона',p:3000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Защитное стекло',p:500,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Чехол для телефона',p:1500,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Роутер Wi-Fi 6',p:7000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Mesh-система (2–3 модуля)',p:15000,u:'компл.'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Усилитель Wi-Fi',p:2500,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Кабель UTP cat5e/6',p:60,u:'м'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Патч-корд, коннекторы',p:150,u:'уп.'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Кронштейн для ТВ (VESA)',p:2500,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Камера видеонаблюдения (IP)',p:5000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Видеорегистратор',p:12000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Умная розетка',p:1500,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Умный выключатель',p:2500,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Датчик движения',p:2000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Датчик протечки',p:2000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Хаб умного дома',p:5000,u:'шт'},
+  {c:'pc',s:'pc-parts',ico:'🔩',n:'Умный замок',p:10000,u:'шт'},
+
+  // СЕРВИСНЫЙ ИНЖЕНЕР (цены из PDF ÷2)
+  {c:'eng',s:'eng-visit',ico:'🚗',n:'Ложный вызов',p:750,u:'шт'},
+  {c:'eng',s:'eng-visit',ico:'🚗',n:'Дальний выезд мастера',p:1250,u:'шт'},
+  {c:'eng',s:'eng-visit',ico:'🚗',n:'Индивидуальные консультации (60 мин)',p:1475,u:'шт'},
+  {c:'eng',s:'eng-visit',ico:'🚗',n:'Техническое описание неисправности (письменное)',p:2495,u:'шт'},
+  {c:'eng',s:'eng-visit',ico:'🚗',n:'Диагностика оборудования',p:1795,u:'шт'},
+  {c:'eng',s:'eng-visit',ico:'🚗',n:'Простой сервисного инженера (1 час)',p:945,u:'час'},
+  {c:'eng',s:'eng-visit',ico:'🚗',n:'Обучение работе с ПК (30 мин)',p:995,u:'шт'},
+  {c:'eng',s:'eng-visit',ico:'🚗',n:'Доставка оборудования',p:500,u:'шт'},
+
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Ввод компьютера в эксплуатацию',p:1245,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Чистка от пыли элемента ПК',p:625,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Замена термопасты А (4,5)',p:645,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Замена термопасты В (6,5)',p:945,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Установка / замена комплектующих',p:1275,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Полная разборка ноутбука / ПК',p:1495,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Ремонт корпусных частей',p:1795,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Снятие окисей с контактных площадок',p:1295,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Устранение КЗ на материнской плате',p:1845,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Ремонт / чистка блока питания',p:1995,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Чистка ноутбука от пыли',p:1345,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Подключение периферийных устройств',p:1295,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Замена термопрокладок',p:535,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Технический осмотр аппаратной части',p:2285,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Подбор комплектующих / сопровождение покупки',p:1245,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Полная разборка iMac Aluminum / PS3 / PS4',p:1995,u:'шт'},
+  {c:'eng',s:'eng-hard',ico:'🔧',n:'Полная разборка iMac Slim / MacBook / PS5',p:2995,u:'шт'},
+
+  {c:'eng',s:'eng-os',ico:'💿',n:'Восстановление / предустановка Windows 8.1/10',p:1495,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Восстановление / предустановка Windows 11',p:1995,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Настройка Windows 7/8/10',p:1395,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Настройка Windows 11',p:1895,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Настройка автозапуска',p:995,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Обновление операционной системы',p:1945,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Восстановление программного обеспечения',p:2445,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Обновление программного обеспечения',p:1295,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Устранение ошибок в реестре, чистка реестра',p:1495,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Перенос ОС на другую платформу',p:1995,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Система самовосстановления (проф. ПО)',p:1145,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Система самовосстановления (средства ОС)',p:2295,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Восстановление / сброс пароля учётной записи',p:1995,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Установка драйверов с диска',p:945,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Поиск и установка драйверов',p:795,u:'шт'},
+  {c:'eng',s:'eng-os',ico:'💿',n:'Установка пакета драйверов (5 шт)',p:1795,u:'шт'},
+
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Установка и настройка Microsoft Office',p:1295,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Установка программ класса А (до 300 МБ)',p:795,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Установка программ класса В (до 600 МБ)',p:995,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Установка программ класса С (600+ МБ)',p:1445,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Помощь в установке компьютерных игр',p:1390,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Установка специализированных программ',p:3495,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Настройка программ удалённого доступа',p:1290,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Оптимизация профессионального ПО',p:3495,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Родительский контроль',p:1595,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Пакет услуг для работы',p:2245,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Пакет услуг для интернета',p:1495,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Пакет услуг для общения',p:1495,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Пакет услуг для игроманов',p:1745,u:'шт'},
+  {c:'eng',s:'eng-soft',ico:'📀',n:'Очистка Windows от ненужных файлов',p:1495,u:'шт'},
+
+  {c:'eng',s:'eng-disk',ico:'💾',n:'Сохранение и перенос баз данных',p:3495,u:'шт'},
+  {c:'eng',s:'eng-disk',ico:'💾',n:'Низкоуровневое форматирование HDD (1 час)',p:2995,u:'час'},
+  {c:'eng',s:'eng-disk',ico:'💾',n:'Сохранение информации перед переустановкой (1 ГБ)',p:100,u:'ГБ'},
+  {c:'eng',s:'eng-disk',ico:'💾',n:'Работа с жёстким диском (форматирование, разделы)',p:1145,u:'шт'},
+  {c:'eng',s:'eng-disk',ico:'💾',n:'Дефрагментация жёсткого диска',p:1295,u:'шт'},
+  {c:'eng',s:'eng-disk',ico:'💾',n:'Восстановление жёсткого диска',p:7730,u:'шт'},
+  {c:'eng',s:'eng-disk',ico:'💾',n:'Восстановление информации с HDD (10 ГБ)',p:2995,u:'10 ГБ'},
+  {c:'eng',s:'eng-disk',ico:'💾',n:'Восстановление информации с внешнего носителя (1 ГБ)',p:945,u:'ГБ'},
+  {c:'eng',s:'eng-disk',ico:'💾',n:'Изменение размера раздела без потери данных',p:1495,u:'шт'},
+  {c:'eng',s:'eng-disk',ico:'💾',n:'Изменение файловой системы GPT/MBR',p:1295,u:'шт'},
+
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Настройка брандмауэра',p:1590,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Защита и безопасность (1 программа)',p:1945,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Лечение / удаление вирусов с сохранением данных',p:2395,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Лечение / удаление вирусов',p:1330,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Удаление вирусов в системных файлах',p:1490,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Поиск / удаление вирусов-троянов',p:1895,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Удаление баннера (WinLocker)',p:1960,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Удаление винлокера «Всё включено»',p:2295,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Установка антирекламных модулей',p:885,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Установка и настройка брандмауэра',p:945,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Антивирус Стандарт (3 мес.)',p:625,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Антивирус Медиум (12 мес.)',p:1145,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Антивирус Премиум (24 мес.)',p:1795,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Антивирус Премиум+ (36 мес.)',p:2495,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Антивирус Ультра (бессрочно)',p:4555,u:'шт'},
+  {c:'eng',s:'eng-virus',ico:'🛡',n:'Дешифровка пользовательских данных (5 ГБ)',p:1490,u:'шт'},
+
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Настройка интернета (LAN/DHCP/Static)',p:1095,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Настройка интернета (L2TP/PPoE/IPoE/VPN)',p:1495,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Настройка интернета (3G/4G)',p:1275,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Настройка доступа в интернет с 2 ПК',p:1340,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Устранение неисправности сети',p:1475,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Регистрация и настройка почтового ящика',p:1095,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Обжим коннектора RJ-45',p:845,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Создание и настройка локальной сети (2 ПК)',p:1495,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Регистрация в соцсетях / интернет-сервисах',p:1295,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Тестирование беспроводного соединения',p:995,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Монтаж беспроводной точки доступа',p:1495,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Подключение устройства к существующей сети',p:1095,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Настройка безопасности беспроводной сети',p:1435,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Настройка роутера (Mini)',p:795,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Настройка роутера (Med)',p:1095,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Настройка роутера (Max)',p:1495,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Прошивка роутера',p:1980,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Настройка сетевого принтера / МФУ',p:1410,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Создание Wi-Fi сети с нуля (оборудование клиента)',p:1560,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Создание Wi-Fi сети с нуля (оборудование мастера)',p:3485,u:'шт'},
+  {c:'eng',s:'eng-net',ico:'🌐',n:'Настройка терминальных подключений',p:1775,u:'шт'},
+
+  // ОТДЕЛКА
+  {c:'otdel',s:'otdel-wall',ico:'🧱',n:'Демонтаж обоев',p:100,u:'м²'},
+  {c:'otdel',s:'otdel-wall',ico:'🧱',n:'Грунтовка стен (1 слой)',p:60,u:'м²'},
+  {c:'otdel',s:'otdel-wall',ico:'🧱',n:'Штукатурка стен (по маякам)',p:500,u:'м²'},
+  {c:'otdel',s:'otdel-wall',ico:'🧱',n:'Шпаклёвка под обои',p:350,u:'м²'},
+  {c:'otdel',s:'otdel-wall',ico:'🧱',n:'Шпаклёвка под покраску',p:600,u:'м²'},
+  {c:'otdel',s:'otdel-wall',ico:'🧱',n:'Поклейка обоев (флизелин)',p:400,u:'м²'},
+  {c:'otdel',s:'otdel-wall',ico:'🧱',n:'Покраска стен (2 слоя)',p:300,u:'м²'},
+  {c:'otdel',s:'otdel-tile',ico:'🧱',n:'Укладка плитки (стена)',p:1200,u:'м²'},
+  {c:'otdel',s:'otdel-tile',ico:'🧱',n:'Укладка плитки (пол)',p:1000,u:'м²'},
+  {c:'otdel',s:'otdel-floor',ico:'🪵',n:'Укладка ламината',p:400,u:'м²'},
+  {c:'otdel',s:'otdel-floor',ico:'🪵',n:'Стяжка пола (полусухая)',p:600,u:'м²'},
+  {c:'otdel',s:'otdel-gkl',ico:'📐',n:'Монтаж ГКЛ (стена)',p:600,u:'м²'},
+  {c:'otdel',s:'otdel-door',ico:'🚪',n:'Установка межкомнатной двери',p:4000,u:'шт'},
+  {c:'otdel',s:'otdel-tile',ico:'🧱',n:'Гидроизоляция санузла',p:400,u:'м²'},
+  {c:'otdel',s:'otdel-door',ico:'🚪',n:'Установка плинтуса',p:200,u:'м.п.'},
+  {c:'otdel',s:'otdel-wall',ico:'🧱',n:'Кладка перегородки (газобетон)',p:800,u:'м²'},
+
+  // МУЖ НА ЧАС
+  {c:'mzh',s:'mzh-base',ico:'⏱',n:'Выезд + диагностика',p:1000,u:'шт'},
+  {c:'mzh',s:'mzh-base',ico:'⏱',n:'Час работы',p:1500,u:'час'},
+  {c:'mzh',s:'mzh-base',ico:'⏱',n:'Пакет 3 часа',p:4000,u:'шт'},
+  {c:'mzh',s:'mzh-misc',ico:'🧰',n:'Повесить полку / карниз',p:800,u:'шт'},
+  {c:'mzh',s:'mzh-furn',ico:'🪑',n:'Собрать шкаф / комод',p:1500,u:'шт'},
+  {c:'mzh',s:'mzh-furn',ico:'🪑',n:'Собрать кухню',p:6000,u:'шт'},
+  {c:'mzh',s:'mzh-furn',ico:'🪑',n:'Собрать кровать / диван',p:1500,u:'шт'},
+  {c:'mzh',s:'mzh-door',ico:'🔐',n:'Заменить замок',p:1500,u:'шт'},
+  {c:'mzh',s:'mzh-door',ico:'🔐',n:'Врезать замок',p:2500,u:'шт'},
+  {c:'mzh',s:'mzh-door',ico:'🔐',n:'Повесить дверь / подогнать',p:1500,u:'шт'},
+  {c:'mzh',s:'mzh-misc',ico:'🧰',n:'Отрегулировать окно',p:800,u:'шт'},
+  {c:'mzh',s:'mzh-misc',ico:'🧰',n:'Установить датчик дыма',p:500,u:'шт'},
+  {c:'mzh',s:'mzh-misc',ico:'🧰',n:'Вынести мусор / мебель',p:500,u:'шт'},
+  {c:'mzh',s:'mzh-misc',ico:'🧰',n:'Подключить стиралку (комплекс)',p:2000,u:'шт'},
+
+  // МЕЛОЧИ
+  {c:'small',s:'small-el',ico:'⚡',n:'Скрутка кабеля (с пайкой/сваркой)',p:150,u:'шт'},
+  {c:'small',s:'small-el',ico:'⚡',n:'Скрутка кабеля (простая)',p:80,u:'шт'},
+  {c:'small',s:'small-el',ico:'⚡',n:'Клемма WAGO 221/222',p:50,u:'шт'},
+  {c:'small',s:'small-el',ico:'⚡',n:'Клеммник винтовой',p:40,u:'шт'},
+  {c:'small',s:'small-el',ico:'⚡',n:'Зачистка кабеля (1 конец)',p:30,u:'шт'},
+  {c:'small',s:'small-el',ico:'⚡',n:'Обжим гильзы',p:60,u:'шт'},
+  {c:'small',s:'small-el',ico:'⚡',n:'Установка подрозетника (доп.)',p:150,u:'шт'},
+  {c:'small',s:'small-el',ico:'⚡',n:'Прозвонка линии (1 группа)',p:200,u:'шт'},
+  {c:'small',s:'small-el',ico:'⚡',n:'Маркировка кабеля (1 линия)',p:50,u:'шт'},
+  {c:'small',s:'small-el',ico:'⚡',n:'Ревизия изоленты → клемма',p:120,u:'шт'},
+  {c:'small',s:'small-sa',ico:'🚿',n:'Перепаковка резьбы (лён/ФУМ)',p:150,u:'шт'},
+  {c:'small',s:'small-sa',ico:'🚿',n:'Замена прокладки',p:100,u:'шт'},
+  {c:'small',s:'small-sa',ico:'🚿',n:'Подтяжка соединения',p:80,u:'шт'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Замена уплотнителя (окно/дверь)',p:120,u:'м'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Смазка фурнитуры',p:100,u:'шт'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Регулировка петли',p:100,u:'шт'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Подрезка плинтуса',p:80,u:'м.п.'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Подрезка плитки',p:100,u:'шт'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Сверление отверстия (бетон)',p:150,u:'шт'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Сверление отверстия (ГКЛ)',p:80,u:'шт'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Установка дюбеля/анкера',p:50,u:'шт'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Снятие старой розетки/выключателя',p:100,u:'шт'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Снятие старого смесителя',p:200,u:'шт'},
+  {c:'small',s:'small-misc',ico:'🔧',n:'Снятие старого унитаза',p:300,u:'шт'},
+
+  // МАТЕРИАЛЫ
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Кабель ВВГнг-LS 3×2,5',p:150,u:'м'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Кабель ВВГнг-LS 3×1,5',p:110,u:'м'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Кабель ВВГнг-LS 3×4',p:300,u:'м'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Кабель ВВГнг-LS 3×6',p:450,u:'м'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Кабель 5×4',p:550,u:'м'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Автомат Schneider Acti9',p:700,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Автомат IEK / Dekraft',p:250,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'УЗО 30 мА',p:2500,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'УЗО 10 мА',p:3000,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Дифавтомат 16/30',p:3000,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Щит на 12–24 модуля',p:3000,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Шина DIN (N/PE)',p:400,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Розетка Schneider AtlasDesign',p:500,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Розетка IEK / Legrand',p:300,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Выключатель Schneider / Legrand',p:400,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Подрозетник (бетон/ГКЛ)',p:60,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Гофра ПНД 16/20 мм',p:40,u:'м'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Кабель-канал 12×12 / 25×16',p:80,u:'м'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Клеммы WAGO 221/222 (уп.)',p:300,u:'уп.'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'УЗМ / реле напряжения',p:3000,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Счётчик 1-фазный',p:2000,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Счётчик 3-фазный',p:5000,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Светильник точечный (GX53/GU10)',p:800,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Люстра (эконом / дизайн)',p:8000,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Тёплый пол (кабель/мат)',p:12000,u:'компл.'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Терморегулятор',p:3000,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Датчик влажности / движения',p:1200,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Изолента ПВХ',p:100,u:'шт'},
+  {c:'mat',s:'mat-el',ico:'⚡',n:'Стяжки, дюбели',p:100,u:'уп.'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Труба PPR 20/25 мм',p:120,u:'м'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Труба PEX (Rehau/Valtec)',p:180,u:'м'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Металлопласт 16/20',p:140,u:'м'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Фитинги PPR',p:120,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Пресс-фитинг PEX',p:500,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Коллектор 2–4 выхода',p:3000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Шаровый кран 1/2"',p:500,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Кран 3/4"',p:700,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Смеситель (эконом / средний)',p:8000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Гибкая подводка 1/2"',p:300,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Сифон (бутылочный/гофра)',p:800,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Унитаз (эконом / средний)',p:15000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Инсталляция Geberit / Cersanit',p:25000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Раковина / мойка',p:10000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Ванна акрил / сталь',p:20000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Душевая кабина',p:40000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Бойлер 50–100 л',p:15000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Проточник 3–7 кВт',p:8000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Полотенцесушитель',p:10000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Радиатор биметалл/алюминий',p:7000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Фильтр грубой очистки',p:1500,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Фильтр тонкой очистки 3 ступени',p:7000,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Счётчик воды',p:1500,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Герметик санитарный',p:500,u:'шт'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Лён, ФУМ, пакля',p:150,u:'уп.'},
+  {c:'mat',s:'mat-sa',ico:'🚿',n:'Трос сантехнический 5–10 м',p:1800,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Подшипник стиралки (SKF/FAG)',p:1500,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Сальник бака стиралки',p:700,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Помпа сливная (Askoll/Plaset)',p:2200,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'ТЭН стиралки',p:1800,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Ремень стиралки',p:800,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Щётки двигателя',p:700,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Модуль управления стиралки',p:7000,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Сливной шланг',p:700,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Фреон R600a / R134a',p:1200,u:'запр.'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Компрессор холодильника',p:7000,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Термостат холодильника',p:2000,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Магнетрон СВЧ',p:3000,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Конфорка / нагреватель плиты',p:2000,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Термостат духовки',p:1500,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Помпа кофемашины (Ulka)',p:2500,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Аккумулятор пылесоса',p:4000,u:'шт'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Подсветка ТВ (LED-планки)',p:5000,u:'компл.'},
+  {c:'mat',s:'mat-tech',ico:'📺',n:'Блок питания ТВ',p:3000,u:'шт'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Грунтовка (Ceresit CT17 / Knauf)',p:1000,u:'канистра'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Штукатурка гипсовая (Knauf Rotband)',p:500,u:'мешок'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Штукатурка цементная (Ceresit CT85)',p:750,u:'мешок'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Шпаклёвка финишная (Vetonit LR)',p:700,u:'мешок'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Шпаклёвка стартовая (Knauf HP)',p:550,u:'мешок'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Клей для плитки (Ceresit CM11)',p:500,u:'мешок'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Затирка (Ceresit CE40 / Litokol)',p:600,u:'уп.'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Гидроизоляция (Ceresit CR65)',p:2500,u:'канистра'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Обои флизелиновые',p:2000,u:'рулон'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Обои виниловые / стеклохолст',p:3500,u:'рулон'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Краска интерьерная (Tikkurila)',p:4000,u:'канистра'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Ламинат 32/33 класс',p:1200,u:'м²'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Подложка (Изошум / Пенотерм)',p:200,u:'м²'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Плинтус (ПВХ / МДФ)',p:350,u:'м.п.'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Кварцвинил (LVT)',p:1500,u:'м²'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Плитка (эконом / средний)',p:1500,u:'м²'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Керамогранит',p:2500,u:'м²'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'ГКЛ (Knauf / Gyproc) 12,5 мм',p:550,u:'лист'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Профиль CD/UD, крепёж',p:200,u:'м.п.'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Стяжка полусухая',p:350,u:'мешок'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Наливной пол (Bergauf / Юнис)',p:500,u:'мешок'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Пена монтажная (Soudal / Penosil)',p:650,u:'баллон'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Дверь межкомнатная',p:15000,u:'шт'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Дверь входная (металл)',p:35000,u:'шт'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Подоконник ПВХ',p:2500,u:'м.п.'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Газобетон / пазогребень',p:5500,u:'м³'},
+  {c:'mat',s:'mat-otd',ico:'🧱',n:'Шумоизоляция (вата + каркас)',p:1000,u:'м²'},
+
+  // ИНСТРУМЕНТ
+  {c:'tool',s:'tool-el',ico:'⚡',n:'Индикатор напряжения',p:500,u:'шт'},
+  {c:'tool',s:'tool-el',ico:'⚡',n:'Мультиметр',p:2500,u:'шт'},
+  {c:'tool',s:'tool-el',ico:'⚡',n:'Стриппер для кабеля',p:800,u:'шт'},
+  {c:'tool',s:'tool-el',ico:'⚡',n:'Пресс-клещи',p:4000,u:'шт'},
+  {c:'tool',s:'tool-el',ico:'⚡',n:'Детектор проводки',p:2000,u:'шт'},
+  {c:'tool',s:'tool-el',ico:'⚡',n:'Мегаомметр',p:8000,u:'шт'},
+  {c:'tool',s:'tool-el',ico:'⚡',n:'Тепловизор',p:15000,u:'шт'},
+  {c:'tool',s:'tool-sa',ico:'🚿',n:'Разводной ключ',p:800,u:'шт'},
+  {c:'tool',s:'tool-sa',ico:'🚿',n:'Паяльник PPR',p:4000,u:'шт'},
+  {c:'tool',s:'tool-sa',ico:'🚿',n:'Ножницы для PPR',p:700,u:'шт'},
+  {c:'tool',s:'tool-sa',ico:'🚿',n:'Трос сантехнический',p:1800,u:'шт'},
+  {c:'tool',s:'tool-sa',ico:'🚿',n:'Опрессовщик ручной',p:6000,u:'шт'},
+  {c:'tool',s:'tool-sa',ico:'🚿',n:'Труборез',p:1200,u:'шт'},
+  {c:'tool',s:'tool-uni',ico:'🛠',n:'Перфоратор + бур',p:12000,u:'шт'},
+  {c:'tool',s:'tool-uni',ico:'🛠',n:'Шуруповёрт',p:8000,u:'шт'},
+  {c:'tool',s:'tool-uni',ico:'🛠',n:'Лазерный уровень',p:6000,u:'шт'},
+  {c:'tool',s:'tool-uni',ico:'🛠',n:'Пылесос строительный',p:10000,u:'шт'},
+  {c:'tool',s:'tool-uni',ico:'🛠',n:'Стремянка',p:5000,u:'шт'},
+  {c:'tool',s:'tool-uni',ico:'🛠',n:'Плиткорез',p:4000,u:'шт'},
+  {c:'tool',s:'tool-uni',ico:'🛠',n:'Эндоскоп',p:8000,u:'шт'},
+
+  // ЛОГИСТИКА
+  {c:'log',s:'log-vy',ico:'🚚',n:'Выезд за пределы зоны (за 10 км)',p:500,u:'шт'},
+  {c:'log',s:'log-vy',ico:'🚚',n:'Подъём на этаж без лифта',p:200,u:'ед.'},
+  {c:'log',s:'log-vy',ico:'🚚',n:'Доставка материалов',p:1500,u:'шт'},
+  {c:'log',s:'log-mus',ico:'🗑',n:'Вынос мусора (1 мешок)',p:150,u:'мешок'},
+  {c:'log',s:'log-mus',ico:'🗑',n:'Вывоз крупногабарита',p:1500,u:'шт'},
+  {c:'log',s:'log-urg',ico:'⏰',n:'Аварийный выезд (ночь/выходной)',p:1000,u:'шт'},
+  {c:'log',s:'log-urg',ico:'⏰',n:'Срочность (за 24 ч)',p:800,u:'шт'},
+  {c:'log',s:'log-urg',ico:'⏰',n:'Работа в выходной',p:600,u:'шт'},
+
+  // БЕЗОПАСНОСТЬ
+  {c:'safe',s:'safe-el',ico:'⚡',n:'Замер сопротивления изоляции',p:1500,u:'шт'},
+  {c:'safe',s:'safe-el',ico:'⚡',n:'Проверка УЗО кнопкой «Тест»',p:300,u:'шт'},
+  {c:'safe',s:'safe-el',ico:'⚡',n:'Термоконтроль щитка',p:800,u:'шт'},
+  {c:'safe',s:'safe-el',ico:'⚡',n:'Ревизия скруток',p:500,u:'шт'},
+  {c:'safe',s:'safe-sa',ico:'🚿',n:'Опрессовка системы',p:3000,u:'шт'},
+  {c:'safe',s:'safe-sa',ico:'🚿',n:'Проверка на течь после работ',p:300,u:'шт'},
+  {c:'safe',s:'safe-uni',ico:'🧯',n:'Аптечка на объекте',p:500,u:'шт'},
+  {c:'safe',s:'safe-uni',ico:'🧯',n:'СИЗ (перчатки, очки, респиратор)',p:800,u:'компл.'},
+  {c:'safe',s:'safe-uni',ico:'🧯',n:'Страховка ответственности',p:2000,u:'шт'}
+];
+
+const DATA = RAW.map(d=>({...d, p: d.p * K}));
+let cart = [];
+let cat = 'elec';
+let sub = null;
+let q = '';
+const $ = id => document.getElementById(id);
+const fmt = n => (n||0).toLocaleString('ru');
+
+const catBar = $('catBar');
+CATS.forEach(c=>{
+  const b = document.createElement('button');
+  b.className = 'chip' + (c.id===cat?' active':'');
+  b.innerHTML = `${c.ico} ${c.name}`;
+  b.onclick = ()=>{
+    cat = c.id; sub = null;
+    renderCats(); renderSubs(); renderGrid();
+  };
+  catBar.appendChild(b);
+});
+function renderCats(){
+  catBar.querySelectorAll('button').forEach((b,i)=>{
+    b.classList.toggle('active', CATS[i].id===cat);
+  });
+}
+function renderSubs(){
+  const bar = $('subBar');
+  bar.innerHTML = '';
+  const subs = SUBS[cat] || [];
+  const allB = document.createElement('button');
+  allB.className = 'chip' + (!sub?' active':'');
+  allB.textContent = 'Все подразделы';
+  allB.onclick = ()=>{ sub=null; renderSubs(); renderGrid(); };
+  bar.appendChild(allB);
+  subs.forEach(s=>{
+    const b = document.createElement('button');
+    b.className = 'chip' + (s.id===sub?' active':'');
+    b.innerHTML = `${s.ico} ${s.name}`;
+    b.onclick = ()=>{ sub = s.id; renderSubs(); renderGrid(); };
+    bar.appendChild(b);
+  });
+}
+function renderGrid(){
+  const g = $('grid');
+  g.innerHTML = '';
+  const list = DATA.filter(d=>{
+    if(d.c!==cat) return false;
+    if(sub && d.s!==sub) return false;
+    if(q && !d.n.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if(!list.length){
+    g.innerHTML = '<div class="muted">Ничего не найдено.</div>';
+    return;
+  }
+  list.forEach(d=>{
+    const t = document.createElement('div');
+    t.className = 'tile';
+    t.innerHTML = `<div class="ico">${d.ico||'📦'}</div>
+      <div class="cat">${CATS.find(c=>c.id===d.c)?.name||''}</div>
+      <div class="nm">${d.n}</div>
+      <div class="pr">${fmt(d.p)} ₽ <span class="u">/ ${d.u||'шт'}</span></div>`;
+    t.onclick = ()=>{
+      cart.push({name: d.n, price: d.p});
+      renderCart();
+    };
+    g.appendChild(t);
+  });
+}
+$('search').addEventListener('input', e=>{
+  q = e.target.value.toLowerCase().trim();
+  renderGrid();
+});
+$('clearBtn').onclick = ()=>{ cart = []; renderCart(); };
+
+function renderCart(){
+  const ul = $('cartList');
+  ul.innerHTML = '';
+  if(!cart.length){
+    ul.innerHTML = '<li class="muted" style="border:0">Пусто. Жми на плитку.</li>';
+  }
+  cart.forEach((it,pos)=>{
+    const li = document.createElement('li');
+    li.innerHTML = `<input type="text" class="nm" data-p="${pos}" value="${it.name.replace(/"/g,'&quot;')}">
+      <input type="text" inputmode="numeric" class="pin" data-p="${pos}" value="${it.price}">
+      <button class="rm" data-p="${pos}" title="Убрать">×</button>`;
+    ul.appendChild(li);
+  });
+  ul.querySelectorAll('input.nm').forEach(inp=>{
+    inp.addEventListener('input', ()=>{ cart[+inp.dataset.p].name = inp.value; updateTotals(); });
+  });
+  ul.querySelectorAll('input.pin').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const v = parseInt(inp.value.replace(/\D/g,''),10);
+      cart[+inp.dataset.p].price = isNaN(v) ? 0 : v;
+      updateTotals();
+    });
+  });
+  ul.querySelectorAll('button.rm').forEach(b=>{
+    b.onclick = ()=>{ cart.splice(+b.dataset.p,1); renderCart(); };
+  });
+  updateTotals();
+}
+
+function updateTotals(){
+  let sum = 0;
+  cart.forEach(it=>{ sum += it.price; });
+  $('total').textContent = cart.length ? `${fmt(sum)} ₽` : '—';
+  const date = $('date').value || new Date().toLocaleDateString('ru');
+  $('printDate').textContent = 'от «' + date + '»';
+  $('pCust').textContent = $('cust').value || '';
+  $('pAddr').textContent = $('addr').value || '';
+  const ptbody = document.querySelector('#printTable tbody');
+  ptbody.innerHTML = '';
+  cart.forEach((it,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td><td>${it.name || '—'}</td><td class="r">${fmt(it.price)}</td>`;
+    ptbody.appendChild(tr);
+  });
+  $('printTotal').textContent = cart.length ? `ИТОГО: ${fmt(sum)} ₽` : '';
+}
+['cust','addr','date'].forEach(id=>{
+  $(id).addEventListener('input', updateTotals);
+});
+
+// ---------- Подписи ----------
+function setupSig(canvasId, clearId, statusId, imgId){
+  const canvas = $(canvasId);
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  let drawing = false;
+  let empty = true;
+
+  function pos(e){
+    const r = canvas.getBoundingClientRect();
+    const cx = (e.touches ? e.touches[0].clientX : e.clientX);
+    const cy = (e.touches ? e.touches[0].clientY : e.clientY);
+    return {
+      x: (cx - r.left) * (canvas.width / r.width),
+      y: (cy - r.top) * (canvas.height / r.height)
+    };
+  }
+  canvas.addEventListener('mousedown', e=>{
+    drawing = true; empty = false;
+    ctx.beginPath(); const p = pos(e); ctx.moveTo(p.x,p.y);
+  });
+  canvas.addEventListener('mousemove', e=>{
+    if(!drawing) return;
+    const p = pos(e); ctx.lineTo(p.x,p.y); ctx.stroke();
+  });
+  canvas.addEventListener('mouseup', ()=>{
+    drawing = false; ctx.stroke();
+    $(statusId).textContent = 'Поставлена';
+    copyToPrint();
+  });
+  canvas.addEventListener('mouseleave', ()=>{ drawing = false; });
+  canvas.addEventListener('touchstart', e=>{
+    e.preventDefault(); drawing = true; empty = false;
+    ctx.beginPath(); const p = pos(e); ctx.moveTo(p.x,p.y);
+  }, {passive:false});
+  canvas.addEventListener('touchmove', e=>{
+    e.preventDefault(); if(!drawing) return;
+    const p = pos(e); ctx.lineTo(p.x,p.y); ctx.stroke();
+  }, {passive:false});
+  canvas.addEventListener('touchend', e=>{
+    e.preventDefault(); drawing = false; ctx.stroke();
+    $(statusId).textContent = 'Поставлена';
+    copyToPrint();
+  }, {passive:false});
+
+  $(clearId).onclick = ()=>{
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    empty = true;
+    $(statusId).textContent = 'Не поставлена';
+    const img = $(imgId); img.style.display='none'; img.src='';
+  };
+
+  function copyToPrint(){
+    if(empty) return;
+    const dataUrl = canvas.toDataURL('image/png');
+    const img = $(imgId);
+    img.src = dataUrl; img.style.display = 'block';
+  }
+}
+
+setupSig('sigCanvasMaster', 'sigClearMaster', 'sigStatusMaster', 'sigImgMaster');
+setupSig('sigCanvasClient', 'sigClearClient', 'sigStatusClient', 'sigImgClient');
+
+renderCats();
+renderSubs();
+renderGrid();
+renderCart();
+</script>
+
+</body>
+</html>
