@@ -808,9 +808,17 @@ if(IN_TG){
       addr: $('addr').value || '',
       items: cart.map(it=>({name:it.name, price:it.price})),
       total: cart.reduce((s,it)=>s+it.price,0),
-      sigMaster: sigMaster.isEmpty() ? null : $('sigCanvasMaster').toDataURL('image/png'),
-      sigClient: sigClient.isEmpty() ? null : $('sigCanvasClient').toDataURL('image/png')
+      sigMaster: sigMaster.isEmpty() ? null : shrink($('sigCanvasMaster')),
+      sigClient: sigClient.isEmpty() ? null : shrink($('sigCanvasClient')),
     };
+    function shrink(canvas) {
+  const c = document.createElement('canvas');
+  c.width = 240; c.height = 60;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.drawImage(canvas, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.5);
+}
     TG.sendData(JSON.stringify(payload));
     TG.close();
   };
