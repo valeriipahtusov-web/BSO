@@ -105,7 +105,7 @@ input:focus,select:focus{outline:2px solid var(--accent)}
 <ul id="cartList"></ul>
 <p style="margin:10px 0 4px"><span id="total">—</span></p>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-  <button onclick="window.print()">🖨 Печать / PDF</button>
+  <button onclick="printDoc()">🖨 Печать / PDF</button>
   <button class="ghost" id="clearBtn">Очистить</button>
 </div>
 </div>
@@ -172,6 +172,12 @@ input:focus,select:focus{outline:2px solid var(--accent)}
   </div>
   <p class="note-p">Документ подтверждает факт выполнения работ и согласование их объёма и стоимости. Не является кассовым чеком. Официальный документ для налоговой — чек, сформированный в приложении «Мой налог» (ФЗ № 422-ФЗ).</p>
 </div>
+
+<script>
+function printDoc(){
+  window.print();
+}
+</script>
 
 <script>
 const K = 5;
